@@ -448,16 +448,8 @@
                     document.getElementById('val-class').textContent = 'VETO (STELLAR VARIABILITY)';
                     document.getElementById('val-class').className = 'badge bg-noise';
                 } else {
-                    // Apply Temperature Scaling manually to raw probs? 
-                    // No, wait, the API sent back raw probabilities from predict_planet.
-                    // We must recalibrate them here OR in backend. Let's just do it manually here for display.
-                    const rawProbs = data.prediction;
-                    const logits = rawProbs.map(p => Math.log(p + 1e-9));
-                    const calibLogits = logits.map(l => l / t);
-                    const maxL = Math.max(...calibLogits);
-                    const exps = calibLogits.map(l => Math.exp(l - maxL));
-                    const sumExps = exps.reduce((a,b)=>a+b, 0);
-                    const calibProbs = exps.map(e => e / sumExps);
+                    // Backend applies Temperature Scaling directly to pre-softmax logits
+                    const calibProbs = data.prediction;
 
                     targetClass = calibProbs.indexOf(Math.max(...calibProbs));
                     maxProb = calibProbs[targetClass];

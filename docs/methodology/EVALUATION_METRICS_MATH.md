@@ -42,15 +42,16 @@ In our ternary setup, the "confidence" is always defined as $\max(p_{\text{Noise
 
 ## 3. Monte Carlo (MC) Dropout Uncertainty
 
-To quantify epistemic uncertainty (how "sure" the model is of its own internal representation), we keep the dropout layers active during inference and pass the same sample through the network $T$ times (where $T=50$).
+To quantify epistemic uncertainty (how "sure" the model is of its own internal representation), we keep the dropout layers active during inference (`training=True`) and pass the same sample through the network $N_{\text{MC}}$ times (where $N_{\text{MC}}=50$).
 
 ### Mathematical Definition
-For a single input $x$, we obtain $T$ probability vectors: $p_1, p_2, \dots, p_T$.
+For a single input $x$, we obtain $N_{\text{MC}}$ probability vectors: $p_1, p_2, \dots, p_{N_{\text{MC}}}$.
 
 The final **Predicted Probability** for class $k$ is the mean:
-$$ P(y=k | x) = \frac{1}{T} \sum_{t=1}^{T} p_{t, k} $$
+$$ P(y=k \mid x) = \frac{1}{N_{\text{MC}}} \sum_{t=1}^{N_{\text{MC}}} p_{t, k} $$
 
-The **Predictive Uncertainty** (Variance) is calculated as the mean variance across all classes:
-$$ \text{Uncertainty}(x) = \frac{1}{K} \sum_{k=1}^{K} \text{Var}(p_{1, k}, \dots, p_{T, k}) $$
+The **Predictive Uncertainty** (Standard Deviation, `np.std`) is calculated as the mean population standard deviation across all $K=3$ classes:
+$$ \text{Uncertainty}(x) = \frac{1}{K} \sum_{k=1}^{K} \text{Std}(p_{1, k}, \dots, p_{N_{\text{MC}}, k}) = \frac{1}{K} \sum_{k=1}^{K} \sqrt{\frac{1}{N_{\text{MC}}} \sum_{t=1}^{N_{\text{MC}}} \left(p_{t, k} - P(y=k \mid x)\right)^2} $$
 
-Where $\text{Var}()$ is the standard variance formula. High variance (e.g., $>0.005$) indicates the model is struggling to map the input to a known representation (high epistemic uncertainty), while a variance near $0.0000$ indicates strong structural familiarity.
+Where $\text{Std}()$ is `numpy.std(..., ddof=0)`. Lower standard deviation indicates tight agreement across stochastic dropout subnetworks (low epistemic uncertainty), while higher standard deviation indicates representation mismatch or decision-boundary ambiguity.
+*(Note: Legacy Exp 5/6/11B reports used mean MC variance $\text{Var}=\sigma_{\text{MC}}^2$; from V2 onward, `np.std` is the unified metric across `src/core/inference.py`, evaluation JSONs, and `docs/assets/mad_uncertainty_plot.png`.)*

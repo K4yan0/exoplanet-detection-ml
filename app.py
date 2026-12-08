@@ -8,7 +8,7 @@ from tensorflow.keras.models import load_model
 
 # Import our new modular core
 from src.core.astronomy import get_folded_lightcurve
-from src.core.inference import normalize_flux, predict_planet
+from src.core.inference import normalize_flux, predict_planet, load_calibration_temperature
 from src.core.xai import compute_gradcam, compute_integrated_gradients, compute_shap, run_ablation
 
 app = Flask(__name__)
@@ -41,7 +41,9 @@ def analyze_star(star_id):
     X_scaled, veto_triggered, norm_metadata = normalize_flux(flux)
     
     if veto_triggered:
+        temperature = load_calibration_temperature()
         prediction = [1.0, 0.0, 0.0]
+        raw_prediction = [1.0, 0.0, 0.0]
         uncertainty = [0.0, 0.0, 0.0]
         class_probs = np.array([1.0, 0.0, 0.0])
         upsampled_heatmap_conv1 = [0.0] * 2000
@@ -49,11 +51,15 @@ def analyze_star(star_id):
         heatmap_ig = [0.0] * 2000
         heatmap_shap = [0.0] * 2000
     else:
-        # 3. Predict (with MC Dropout Uncertainty)
-        prediction, uncertainty = predict_planet(model, X_scaled, n_iterations=50)
+        # 3. Predict (with MC Dropout Uncertainty & Backend Logit Temperature Scaling)
+        pred_details = predict_planet(model, X_scaled, n_iterations=50, return_details=True)
+        prediction = pred_details['prediction']
+        raw_prediction = pred_details['raw_prediction']
+        uncertainty = pred_details['uncertainty']
+        temperature = pred_details['temperature']
         class_probs = np.array(prediction)
         
-        # Target the most likely class for XAI explanation
+        # Target the most likely calibrated class for XAI explanation
         target_class = int(np.argmax(class_probs))
         
         # 4. XAI Consensus (Grad-CAM, IG, SHAP)
@@ -67,6 +73,8 @@ def analyze_star(star_id):
     return {
         'success': True,
         'prediction': prediction,
+        'raw_prediction': raw_prediction,
+        'temperature': temperature,
         'uncertainty': uncertainty,
         'class_probs': class_probs.tolist(),
         'period': astro_res['period'],
@@ -136,21 +144,7 @@ def full_report():
         
     if res.get('veto'):
         res['ablation_matrix'] = {}
-        res['temperature'] = 1.0
         return jsonify(res)
-        
-    # Read Calibration Data
-    temperature = 1.0
-    try:
-        import json
-        calib_path = os.path.join('data', 'models', 'calibration_params.json')
-        if os.path.exists(calib_path):
-            with open(calib_path, 'r') as f:
-                calib = json.load(f)
-                temperature = calib.get('temperature', 1.0)
-    except Exception as e:
-        pass
-    res['temperature'] = temperature
 
     # Run Ablation on ALL 4 XAI Methods simultaneously
     X_base = np.array(res['flux_data']).reshape((1, 2000, 1))
