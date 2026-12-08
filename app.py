@@ -65,8 +65,8 @@ def analyze_star(star_id):
         # 4. XAI Consensus (Grad-CAM, IG, SHAP)
         upsampled_heatmap_conv1 = compute_gradcam(model, X_scaled, 'conv1d', target_class)
         upsampled_heatmap_conv3 = compute_gradcam(model, X_scaled, 'conv1d_2', target_class)
-        heatmap_ig = compute_integrated_gradients(model, X_scaled, 50, target_class)
-        heatmap_shap = compute_shap(model, X_scaled, target_class)
+        heatmap_ig = compute_integrated_gradients(model, X_scaled, m_steps=300, target_class=target_class)
+        heatmap_shap = compute_shap(model, X_scaled, target_class=target_class)
         
     flux_data = X_scaled[0].flatten().tolist()
     
@@ -161,7 +161,9 @@ def full_report():
     ablation_matrix = {}
     for name, hm in heatmaps.items():
         if hm and len(hm) == 2000:
-            ablation_matrix[name] = run_ablation(model, X_base, hm, target_class, orig_pred)
+            ablation_matrix[name] = run_ablation(
+                model, X_base, hm, target_class, orig_pred, temperature=res.get('temperature')
+            )
             
     res['ablation_matrix'] = ablation_matrix
     return jsonify(res)
