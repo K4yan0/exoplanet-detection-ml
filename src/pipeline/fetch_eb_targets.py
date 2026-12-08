@@ -6,12 +6,17 @@ from astroquery.vizier import Vizier
 def fetch_eb_targets():
     print("Querying VizieR for the Villanova TESS Eclipsing Binary Catalog (J/ApJS/258/16)...")
     
-    # Configure VizieR query
-    v = Vizier(columns=['TIC', 'Per', 'BJD0', 'Morph'])
-    # Let's get 300 EBs so we have a good sample size for training
-    v.ROW_LIMIT = 300 
-    
-    catalogs = v.get_catalogs('J/ApJS/258/16')
+    # Configure VizieR query (with fallback mirror if primary CDS endpoint returns HTTP error)
+    for server in [Vizier.VIZIER_SERVER, 'vizier.cfa.harvard.edu']:
+        try:
+            v = Vizier(columns=['TIC', 'Per', 'BJD0', 'Morph'], vizier_server=server)
+            v.ROW_LIMIT = 300
+            catalogs = v.get_catalogs('J/ApJS/258/16')
+            if len(catalogs) > 0:
+                break
+        except Exception as exc:
+            print(f"VizieR query failed on {server}: {exc}")
+            catalogs = []
     if len(catalogs) == 0:
         print("Failed to fetch catalog from VizieR.")
         return
@@ -29,12 +34,12 @@ def fetch_eb_targets():
         period = row['Per']
         epoch_bjd = row['BJD0']
         
-        # We must convert BJD (Barycentric Julian Date) to BTJD (Barycentric TESS Julian Date)
-        # NASA/VizieR uses BJD. TESS/lightkurve uses BTJD = BJD - 2457000.0
-        epoch_btjd = float(epoch_bjd) - 2457000.0
-        
-        # Only add valid floats
+        # VizieR J/ApJS/258/16 (Villanova TESS EB catalog) reports BJD0 already in BTJD (~1324-1610).
+        # Guard against double subtraction: only convert BJD -> BTJD if value is full BJD (> 2400000).
         if not np.ma.is_masked(period) and not np.ma.is_masked(epoch_bjd):
+            epoch_val = float(epoch_bjd)
+            epoch_btjd = epoch_val - 2457000.0 if epoch_val > 2400000.0 else epoch_val
+            assert epoch_btjd > 0.0, f"Invalid non-positive BTJD epoch {epoch_btjd} for {target_id}"
             targets[target_id] = {
                 'label': 2, # 2 = Eclipsing Binary
                 'period': float(period),

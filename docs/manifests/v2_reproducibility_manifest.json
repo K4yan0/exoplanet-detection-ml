@@ -1,0 +1,92 @@
+{
+    "version": "v2.0.0",
+    "generated_at_utc": "2026-12-08T09:29:48.609218+00:00",
+    "random_seed": 42,
+    "determinism": {
+        "PYTHONHASHSEED": "42",
+        "python_random_seed": 42,
+        "numpy_seed": 42,
+        "tensorflow_seed": 42
+    },
+    "dataset": {
+        "path": "data/tess_ml_arrays/tess_dataset_ternary.npz",
+        "sha256_hash": "f874b8f411c7f3ad951b506c551ebce6491a5333b790c3d8f501d4a0e9cf7393",
+        "total_samples": 890,
+        "total_unique_tics": 590,
+        "class_counts": {
+            "0_noise": 300,
+            "1_planet": 300,
+            "2_eb": 290
+        },
+        "splits_manifest_path": "docs/manifests/dataset_splits_v2.json",
+        "splits_manifest_sha256": "d75ea074b335644ac609a330f351810b8a2967028eda0866527b695ff28e7263",
+        "split_strategy": "StratifiedGroupKFold(n_splits=20, shuffle=True, group=tic_ids): 14 train / 3 val_cal / 3 test",
+        "splits_summary": {
+            "train": {
+                "n_samples": 620,
+                "n_unique_tics": 410,
+                "class_counts": {
+                    "0_noise": 210,
+                    "1_planet": 210,
+                    "2_eb": 200
+                }
+            },
+            "val_cal": {
+                "n_samples": 135,
+                "n_unique_tics": 90,
+                "class_counts": {
+                    "0_noise": 45,
+                    "1_planet": 45,
+                    "2_eb": 45
+                }
+            },
+            "test": {
+                "n_samples": 135,
+                "n_unique_tics": 90,
+                "class_counts": {
+                    "0_noise": 45,
+                    "1_planet": 45,
+                    "2_eb": 45
+                }
+            }
+        }
+    },
+    "model": {
+        "path": "data/models/exoplanet_cnn_v2_ternary.keras",
+        "sha256_hash": "cbf18cbcb4d86df9e38743040c0327f9b24f3d99adf44ffd4729e73714f43b39",
+        "architecture": "1D CNN Ternary Classifier (Conv1D 16->32->64, Dense 64, Dropout 0.3, Dense 3 Softmax)",
+        "loss": "sparse_categorical_crossentropy",
+        "optimizer": "adam"
+    },
+    "calibration": {
+        "path": "data/models/calibration_params.json",
+        "sha256_hash": "c2cb5f1141c6f43f8f33b30b11d1942057535751e9ed949e603a2b3e0cbfe33e",
+        "temperature": 1.3986077829661794,
+        "calibration_split": "val_cal",
+        "val_cal_uncalibrated_ece": 0.07595473616211502,
+        "val_cal_calibrated_ece": 0.05902893079651729
+    },
+    "preprocessing_contract": {
+        "version": "TERNARY_V1",
+        "sectors_used": 1,
+        "outlier_removal": false,
+        "filter": "Savitzky-Golay",
+        "window_length": 101,
+        "phase_folded": true,
+        "num_bins": 2000,
+        "scaling_baseline": "Z-Score (Mean/Std)",
+        "scaling_intervention": "MAD * 1.4826",
+        "mc_dropout_metric": "mean per-class np.std across 50 passes"
+    },
+    "environment": {
+        "os": "Windows-11-10.0.26200-SP0",
+        "python_version": "3.13.2",
+        "tensorflow_version": "2.21.0",
+        "keras_version": "3.15.1",
+        "lightkurve_version": "2.6.0",
+        "numpy_version": "2.5.3",
+        "pandas_version": "2.3.3",
+        "scipy_version": "1.18.1",
+        "scikit-learn_version": "1.9.1"
+    }
+}
