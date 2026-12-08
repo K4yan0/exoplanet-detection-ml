@@ -1,0 +1,249 @@
+{
+    "report_version": "2.0.0",
+    "generated_at_utc": "2026-12-08T10:01:34.007086+00:00",
+    "random_seed": 42,
+    "artifacts": {
+        "dataset_path": "data/tess_ml_arrays/tess_dataset_ternary.npz",
+        "dataset_sha256": "f874b8f411c7f3ad951b506c551ebce6491a5333b790c3d8f501d4a0e9cf7393",
+        "model_path": "data/models/exoplanet_cnn_v2_ternary.keras",
+        "model_sha256": "cbf18cbcb4d86df9e38743040c0327f9b24f3d99adf44ffd4729e73714f43b39",
+        "splits_path": "docs/manifests/dataset_splits_v2.json",
+        "splits_sha256": "d75ea074b335644ac609a330f351810b8a2967028eda0866527b695ff28e7263",
+        "temperature": 1.3986077829661794
+    },
+    "cohort": {
+        "description": "Z-score MC-Dropout correctly classified EBs (y == 2) in test split",
+        "n_ebs": 32,
+        "tic_ids": [
+            "TIC 387178621",
+            "TIC 364325969",
+            "TIC 167005326",
+            "TIC 349832824",
+            "TIC 309659126",
+            "TIC 320855910",
+            "TIC 141975903",
+            "TIC 82580956",
+            "TIC 146530594",
+            "TIC 167338355",
+            "TIC 149976187",
+            "TIC 320228013",
+            "TIC 165456443",
+            "TIC 278861826",
+            "TIC 467167691",
+            "TIC 300871545",
+            "TIC 462785373",
+            "TIC 446832107",
+            "TIC 298700310",
+            "TIC 348897766",
+            "TIC 410654298",
+            "TIC 349308842",
+            "TIC 302995864",
+            "TIC 287328866",
+            "TIC 319936228",
+            "TIC 382067804",
+            "TIC 279569707",
+            "TIC 231810776",
+            "TIC 260502102",
+            "TIC 83135408",
+            "TIC 299702740",
+            "TIC 94637805"
+        ],
+        "baseline_deterministic_eb_prob": {
+            "mean": 0.9018819388002157,
+            "std": 0.1685022878788997,
+            "median": 0.9937752187252045,
+            "iqr_25": 0.9212028682231903,
+            "iqr_75": 0.999998152256012,
+            "min": 0.35502010583877563,
+            "max": 1.0,
+            "n": 32
+        },
+        "baseline_deterministic_eb_accuracy": 1.0
+    },
+    "fill_modes": {
+        "zero": {
+            "n_noise_realizations_per_mask": 1,
+            "conditions": {
+                "central_eclipse_900_1100": {
+                    "eb_prob_drop": {
+                        "mean": 0.07247374206781387,
+                        "std": 0.17256410155213803,
+                        "median": 5.781650543212891e-06,
+                        "iqr_25": -0.0003376305103302002,
+                        "iqr_75": 0.05574268102645874,
+                        "min": -0.2249559760093689,
+                        "max": 0.5984158217906952,
+                        "n": 32
+                    },
+                    "masked_eb_prob": {
+                        "mean": 0.8294081967324018,
+                        "std": 0.27598227847215495,
+                        "median": 0.9874296486377716,
+                        "iqr_25": 0.8801625072956085,
+                        "iqr_75": 0.9999922513961792,
+                        "min": 0.1672399640083313,
+                        "max": 0.9999994039535522,
+                        "n": 32
+                    },
+                    "flip_out_of_eb_rate": 0.15625,
+                    "flip_to_planet_rate": 0.0,
+                    "flip_to_noise_rate": 0.15625
+                },
+                "random_out_of_eclipse_200": {
+                    "eb_prob_drop": {
+                        "mean": -0.000969739630818367,
+                        "std": 0.020749852958578938,
+                        "median": 0.0002110302448272705,
+                        "iqr_25": 1.043081283569336e-07,
+                        "iqr_75": 0.005635246634483337,
+                        "min": -0.0824468731880188,
+                        "max": 0.0372578501701355,
+                        "n": 32
+                    },
+                    "masked_eb_prob": {
+                        "mean": 0.9028516784310341,
+                        "std": 0.1602264276594954,
+                        "median": 0.9903899729251862,
+                        "iqr_25": 0.9070415198802948,
+                        "iqr_75": 0.999997615814209,
+                        "min": 0.40298205614089966,
+                        "max": 0.9999998807907104,
+                        "n": 32
+                    },
+                    "flip_out_of_eb_rate": 0.0125,
+                    "flip_to_planet_rate": 0.0125,
+                    "flip_to_noise_rate": 0.0
+                },
+                "top200_ig_out_of_eclipse": {
+                    "eb_prob_drop": {
+                        "mean": 0.02889662515372038,
+                        "std": 0.06933051150947012,
+                        "median": 0.007975190877914429,
+                        "iqr_25": 2.115964889526367e-06,
+                        "iqr_75": 0.049188897013664246,
+                        "min": -0.11348879337310791,
+                        "max": 0.210443913936615,
+                        "n": 32
+                    },
+                    "masked_eb_prob": {
+                        "mean": 0.8729853136464953,
+                        "std": 0.16976843498122435,
+                        "median": 0.9655295610427856,
+                        "iqr_25": 0.7853662520647049,
+                        "iqr_75": 0.9986070543527603,
+                        "min": 0.4345760643482208,
+                        "max": 0.9999980926513672,
+                        "n": 32
+                    },
+                    "flip_out_of_eb_rate": 0.03125,
+                    "flip_to_planet_rate": 0.03125,
+                    "flip_to_noise_rate": 0.0
+                }
+            },
+            "wilcoxon_central_vs_top200_ig_out_of_eclipse": {
+                "statistic": 252.0,
+                "p_value": 0.8320396803319454,
+                "median_diff_a_minus_b": -2.2649765014648438e-06,
+                "mean_diff_a_minus_b": 0.043577116914093494
+            },
+            "wilcoxon_top200_ig_vs_random_out_of_eclipse": {
+                "statistic": 87.0,
+                "p_value": 0.0009336776770077122,
+                "median_diff_a_minus_b": 0.008163094520568848,
+                "mean_diff_a_minus_b": 0.029866364784538746
+            }
+        },
+        "gaussian_mad": {
+            "n_noise_realizations_per_mask": 5,
+            "conditions": {
+                "central_eclipse_900_1100": {
+                    "eb_prob_drop": {
+                        "mean": 0.06505959387868643,
+                        "std": 0.16116513545795594,
+                        "median": 4.410743713378906e-06,
+                        "iqr_25": -0.00016520917415618896,
+                        "iqr_75": 0.04394043982028961,
+                        "min": -0.2438446283340454,
+                        "max": 0.5276628136634827,
+                        "n": 32
+                    },
+                    "masked_eb_prob": {
+                        "mean": 0.8368223449215293,
+                        "std": 0.26643953434436846,
+                        "median": 0.990149736404419,
+                        "iqr_25": 0.8842448741197586,
+                        "iqr_75": 0.999992772936821,
+                        "min": 0.22246313095092773,
+                        "max": 0.9999994039535522,
+                        "n": 32
+                    },
+                    "flip_out_of_eb_rate": 0.125,
+                    "flip_to_planet_rate": 0.0,
+                    "flip_to_noise_rate": 0.125
+                },
+                "random_out_of_eclipse_200": {
+                    "eb_prob_drop": {
+                        "mean": 0.0005761384963989258,
+                        "std": 0.010442621778863384,
+                        "median": 1.4901161193847656e-07,
+                        "iqr_25": -3.281235694885254e-05,
+                        "iqr_75": 0.00013911724090576172,
+                        "min": -0.029068320989608765,
+                        "max": 0.04229319095611572,
+                        "n": 32
+                    },
+                    "masked_eb_prob": {
+                        "mean": 0.9013058003038168,
+                        "std": 0.16850690495432197,
+                        "median": 0.9932453036308289,
+                        "iqr_25": 0.9126383662223816,
+                        "iqr_75": 0.999996542930603,
+                        "min": 0.3840884268283844,
+                        "max": 1.0,
+                        "n": 32
+                    },
+                    "flip_out_of_eb_rate": 0.018750000000000003,
+                    "flip_to_planet_rate": 0.018750000000000003,
+                    "flip_to_noise_rate": 0.0
+                },
+                "top200_ig_out_of_eclipse": {
+                    "eb_prob_drop": {
+                        "mean": 0.014001834206283092,
+                        "std": 0.07295367492439936,
+                        "median": 0.0005982816219329834,
+                        "iqr_25": 5.885958671569824e-06,
+                        "iqr_75": 0.009769022464752197,
+                        "min": -0.13075155019760132,
+                        "max": 0.2333371639251709,
+                        "n": 32
+                    },
+                    "masked_eb_prob": {
+                        "mean": 0.8878801045939326,
+                        "std": 0.1643894227007193,
+                        "median": 0.9812346994876862,
+                        "iqr_25": 0.8403866738080978,
+                        "iqr_75": 0.9982106983661652,
+                        "min": 0.4419058859348297,
+                        "max": 0.9999960064888,
+                        "n": 32
+                    },
+                    "flip_out_of_eb_rate": 0.03125,
+                    "flip_to_planet_rate": 0.03125,
+                    "flip_to_noise_rate": 0.0
+                }
+            },
+            "wilcoxon_central_vs_top200_ig_out_of_eclipse": {
+                "statistic": 260.0,
+                "p_value": 0.9485435066744685,
+                "median_diff_a_minus_b": -6.735324859619141e-06,
+                "mean_diff_a_minus_b": 0.051057759672403336
+            },
+            "wilcoxon_top200_ig_vs_random_out_of_eclipse": {
+                "statistic": 146.0,
+                "p_value": 0.027347393505334588,
+                "median_diff_a_minus_b": 0.0006323754787445068,
+                "mean_diff_a_minus_b": 0.013425695709884167
+            }
+        }
+    }
+}
