@@ -69,35 +69,52 @@ def compute_nll(probs, labels):
     return float(-np.mean(np.log(probs_clipped[np.arange(len(labels)), labels])))
 
 
-def plot_reliability_diagram(bin_stats_uncalibrated, bin_stats_calibrated, save_paths):
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+def plot_reliability_diagram(
+    val_uncal_stats,
+    val_cal_stats,
+    val_ece_uncal,
+    val_ece_cal,
+    test_uncal_stats,
+    test_cal_stats,
+    test_ece_uncal,
+    test_ece_cal,
+    optimal_T,
+    save_paths,
+):
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    panels = [
+        (axes[0, 0], val_uncal_stats, f"Val-Cal Split (N=135) — Uncalibrated\nECE = {val_ece_uncal * 100:.2f}%", '#ff3366'),
+        (axes[0, 1], val_cal_stats, f"Val-Cal Split (N=135) — Calibrated (T = {optimal_T:.4f})\nECE = {val_ece_cal * 100:.2f}%", '#00ffcc'),
+        (axes[1, 0], test_uncal_stats, f"Test Split Isolated (N=135, MC-50) — Uncalibrated\nECE = {test_ece_uncal * 100:.2f}%", '#ff3366'),
+        (axes[1, 1], test_cal_stats, f"Test Split Isolated (N=135, MC-50) — Calibrated (T = {optimal_T:.4f})\nECE = {test_ece_cal * 100:.2f}%", '#00ffcc'),
+    ]
 
-    for idx, (stats, title) in enumerate([
-        (bin_stats_uncalibrated, "Uncalibrated (Val-Cal Split)"),
-        (bin_stats_calibrated, "Calibrated (Temperature Scaling, Val-Cal Split)")
-    ]):
-        ax = axes[idx]
+    for ax, stats, title, bar_color in panels:
         confidences = [b['bin_center'] for b in stats]
         accuracies = [b['accuracy'] for b in stats]
 
         ax.plot([0, 1], [0, 1], linestyle='--', color='gray', label='Perfect Calibration')
         ax.bar(
-            confidences, accuracies, width=0.1, align='center', alpha=0.7,
-            color='#ff3366' if idx == 0 else '#00ffcc', edgecolor='black'
+            confidences, accuracies, width=0.09, align='center', alpha=0.75,
+            color=bar_color, edgecolor='black'
         )
-        ax.plot(confidences, accuracies, marker='o', color='white')
+        ax.plot(confidences, accuracies, marker='o', color='white', linewidth=1.5)
 
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)
         ax.set_xlabel('Mean Predicted Confidence')
         ax.set_ylabel('True Accuracy')
-        ax.set_title(title)
+        ax.set_title(title, fontsize=11)
         ax.grid(True, alpha=0.2)
         ax.set_facecolor('#1e293b')
-        ax.legend()
+        ax.legend(loc='upper left')
 
+    fig.suptitle(
+        'Reliability Diagrams: Temperature Scaling Fit (Val-Cal) & Held-Out Evaluation (Test)',
+        color='white', fontsize=13, fontweight='bold'
+    )
     fig.patch.set_facecolor('#0f172a')
-    for ax in axes:
+    for ax in axes.flat:
         ax.tick_params(colors='white')
         ax.xaxis.label.set_color('white')
         ax.yaxis.label.set_color('white')
@@ -105,25 +122,29 @@ def plot_reliability_diagram(bin_stats_uncalibrated, bin_stats_calibrated, save_
         for spine in ax.spines.values():
             spine.set_edgecolor('gray')
 
-    plt.tight_layout()
+    plt.tight_layout(rect=[0, 0, 1, 0.96])
     for path in save_paths:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        plt.savefig(path, dpi=150, facecolor=fig.get_facecolor())
+        plt.savefig(path, dpi=300, facecolor=fig.get_facecolor())
     plt.close()
 
 
 def main():
+    from src.pipeline.evaluate_zscore_vs_mad import run_mc_dropout_batch
+
     set_global_determinism(RANDOM_SEED)
 
     data = np.load(DATASET_PATH)
     X = z_score_scale(data['X'])
     Y = data['y']
 
-    _, val_cal_idx, _, split_manifest = load_saved_splits(
+    _, val_cal_idx, test_idx, split_manifest = load_saved_splits(
         splits_path=SPLITS_PATH, dataset_path=DATASET_PATH
     )
     X_cal = X[val_cal_idx]
     y_cal = Y[val_cal_idx]
+    X_test = X[test_idx]
+    y_test = Y[test_idx]
     print(f"Calibrating Temperature exclusively on val_cal split: {len(y_cal)} samples "
           f"({split_manifest['splits']['val_cal']['n_unique_tics']} unique TICs)")
 
@@ -152,6 +173,14 @@ def main():
     print(f"Optimal Temperature (T): {optimal_T:.4f}")
     print(f"Val-Cal Calibrated ECE: {ece_calibrated * 100:.2f}% | NLL: {nll_calibrated:.4f}")
 
+    # Evaluate frozen T on held-out test split (same MC-50 protocol as evaluate_zscore_vs_mad.py)
+    test_raw_probs, test_cal_probs, _, _ = run_mc_dropout_batch(
+        model, X_test, temperature=optimal_T, num_passes=50, seed=RANDOM_SEED
+    )
+    test_ece_uncal, test_stats_uncal = calculate_ece(y_test, test_raw_probs)
+    test_ece_cal, test_stats_cal = calculate_ece(y_test, test_cal_probs)
+    print(f"Test Split (MC-50) Uncalibrated ECE: {test_ece_uncal * 100:.2f}% -> Calibrated ECE: {test_ece_cal * 100:.2f}%")
+
     calibration_data = {
         'temperature': optimal_T,
         'calibration_split': 'val_cal',
@@ -174,7 +203,18 @@ def main():
         os.path.join('assets', 'reliability_diagram_ternary.png'),
         os.path.join('static', 'reliability_diagram_ternary.png'),
     ]
-    plot_reliability_diagram(stats_uncalibrated, stats_calibrated, plot_paths)
+    plot_reliability_diagram(
+        stats_uncalibrated,
+        stats_calibrated,
+        ece_uncalibrated,
+        ece_calibrated,
+        test_stats_uncal,
+        test_stats_cal,
+        test_ece_uncal,
+        test_ece_cal,
+        optimal_T,
+        plot_paths,
+    )
     print(f"Reliability Diagram saved to {plot_paths}")
 
 

@@ -138,43 +138,61 @@ def generate_assets():
             model, X_planets_z, X_planets_m, layer_name
         )
 
-    # Pick median-focus test planet on conv1d_2 for a representative non-cherry-picked plot
+    # Pick median-focus test planet on conv1d_2 for a representative non-cherry-picked plot (TIC 91555165)
     focus_list = sorted(layer_summaries['conv1d_2']['per_target_z_focus'], key=lambda t: t[1])
     rep_local_idx = focus_list[len(focus_list) // 2][0] if focus_list else 0
     rep_tic = str(planet_tics[rep_local_idx])
 
-    heatmap_zscore = np.asarray(
-        compute_gradcam(model, X_planets_z[rep_local_idx:rep_local_idx + 1], 'conv1d_2', target_class=1)
-    )
-    heatmap_mad = np.asarray(
-        compute_gradcam(model, X_planets_m[rep_local_idx:rep_local_idx + 1], 'conv1d_2', target_class=1)
-    )
+    fig, axes = plt.subplots(2, 2, figsize=(14, 9), sharex=True, sharey=True)
+    layer_rows = [
+        ('conv1d', 'Layer 1 (conv1d — Local Features)'),
+        ('conv1d_2', 'Layer 3 (conv1d_2 — Deep Features)'),
+    ]
 
-    fig, axes = plt.subplots(2, 1, figsize=(10, 8))
-    axes[0].plot(X_planets_z[rep_local_idx, :, 0], color='black', alpha=0.7)
-    axes[0].imshow(
-        np.tile(heatmap_zscore, (10, 1)),
-        aspect='auto',
-        cmap='jet',
-        alpha=0.3,
-        extent=[0, 2000, np.min(X_planets_z[rep_local_idx]), np.max(X_planets_z[rep_local_idx])],
-    )
-    axes[0].set_title(f'Frozen Model on Z-Score Input (Test Planet {rep_tic}, conv1d_2)')
-    axes[0].set_ylabel('Flux (Z-Score)')
+    for row_idx, (lname, row_label) in enumerate(layer_rows):
+        hm_z = np.asarray(
+            compute_gradcam(model, X_planets_z[rep_local_idx:rep_local_idx + 1], lname, target_class=1),
+            dtype=np.float64,
+        )
+        hm_m = np.asarray(
+            compute_gradcam(model, X_planets_m[rep_local_idx:rep_local_idx + 1], lname, target_class=1),
+            dtype=np.float64,
+        )
 
-    axes[1].plot(X_planets_m[rep_local_idx, :, 0], color='black', alpha=0.7)
-    axes[1].imshow(
-        np.tile(heatmap_mad, (10, 1)),
-        aspect='auto',
-        cmap='jet',
-        alpha=0.3,
-        extent=[0, 2000, np.min(X_planets_m[rep_local_idx]), np.max(X_planets_m[rep_local_idx])],
-    )
-    axes[1].set_title(f'Frozen Model on MAD * 1.4826 Input (Test Planet {rep_tic}, conv1d_2)')
-    axes[1].set_ylabel('Flux (MAD * 1.4826)')
-    axes[1].set_xlabel('Phase Bins')
+        ez_200 = float(np.sum(hm_z[900:1100]) / np.sum(hm_z)) * 100.0 if np.sum(hm_z) > 0 else 0.0
+        em_200 = float(np.sum(hm_m[900:1100]) / np.sum(hm_m)) * 100.0 if np.sum(hm_m) > 0 else 0.0
+        cohort_r = layer_summaries[lname]['paired_comparison']['pearson_r']['mean']
 
-    plt.tight_layout()
+        for col_idx, (x_arr, hm_arr, scaling_lbl, e_pct) in enumerate([
+            (X_planets_z[rep_local_idx, :, 0], hm_z, 'Z-Score', ez_200),
+            (X_planets_m[rep_local_idx, :, 0], hm_m, 'MAD * 1.4826', em_200),
+        ]):
+            ax = axes[row_idx, col_idx]
+            ax.plot(x_arr, color='black', linewidth=0.8, alpha=0.75)
+            ax.imshow(
+                np.tile(hm_arr, (10, 1)),
+                aspect='auto',
+                cmap='jet',
+                alpha=0.35,
+                extent=[0, 2000, np.min(x_arr), np.max(x_arr)],
+            )
+            ax.axvspan(900, 1100, color='white', alpha=0.12, linestyle='--')
+            ax.set_title(
+                f'{row_label} | {scaling_lbl}\n'
+                f'Transit [900,1100] Energy: {e_pct:.1f}% (Cohort n=45 mean r={cohort_r:.4f})',
+                fontsize=10,
+            )
+            if col_idx == 0:
+                ax.set_ylabel('Normalized Flux')
+            if row_idx == 1:
+                ax.set_xlabel('Phase Bins (Transit centered at bin 1000)')
+
+    fig.suptitle(
+        f'1D Grad-CAM Representation Shift Across Depth: Test Planet {rep_tic}',
+        fontsize=13,
+        fontweight='bold',
+    )
+    plt.tight_layout(rect=[0, 0, 1, 0.96])
     plt.savefig('docs/assets/mad_gradcam_comparison.png', dpi=300)
     plt.close()
 
